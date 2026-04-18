@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Khuyến Mãi - TàiCinema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: linear-gradient(135deg, #1a1a2e, #16213e) !important; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .navbar-brand span { color: #f5c518; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .card-header { background: linear-gradient(135deg, #1a1a2e, #16213e); color: white; border-radius: 12px 12px 0 0 !important; padding: 1.2rem 1.5rem; }
+        .table thead th { background-color: #1a1a2e; color: #f5c518; font-weight: 600; border: none; padding: 14px 16px; }
+        .table tbody tr { transition: background 0.2s; }
+        .table tbody tr:hover { background-color: #f8f9ff; }
+        .table td { vertical-align: middle; padding: 12px 16px; }
+        .badge-discount { background: linear-gradient(135deg, #f5c518, #e6a817); color: #1a1a2e; font-weight: 700; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; white-space: nowrap; }
+        .btn-add { background: linear-gradient(135deg, #f5c518, #e6a817); color: #1a1a2e; font-weight: 600; border: none; padding: 10px 20px; border-radius: 8px; }
+        .btn-add:hover { background: linear-gradient(135deg, #e6a817, #d4961a); color: #1a1a2e; }
+        .search-card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 1.5rem; }
+        .form-control:focus { border-color: #f5c518; box-shadow: 0 0 0 0.2rem rgba(245,197,24,0.2); }
+        .empty-state { text-align: center; padding: 3rem; color: #adb5bd; }
+        .empty-state i { font-size: 3rem; margin-bottom: 1rem; color: #dee2e6; }
+        .stat-card { background: white; border-radius: 12px; padding: 1.2rem 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.08); border-left: 4px solid #f5c518; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark mb-4">
+    <div class="container">
+        <span class="navbar-brand fw-bold fs-4">
+            <i class="fas fa-film me-2"></i>Tài<span>Cinema</span>
+        </span>
+        <span class="text-white-50 small">Hệ thống quản lý rạp chiếu phim</span>
+    </div>
+</nav>
+
+<div class="container pb-5">
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted small mb-1">Tổng khuyến mãi</p>
+                        <h4 class="fw-bold mb-0" th:text="${#lists.size(list)}">0</h4>
+                    </div>
+                    <i class="fas fa-tags fa-2x text-warning opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card" style="border-left-color: #28a745">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted small mb-1">Đang hoạt động</p>
+                        <h4 class="fw-bold mb-0"
+                            th:text="${#lists.size(list.?[startDate.isBefore(T(java.time.LocalDate).now().plusDays(1)) and endDate.isAfter(T(java.time.LocalDate).now().minusDays(1))])}">
+                            0
+                        </h4>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x text-success opacity-75"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card" style="border-left-color: #007bff">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted small mb-1">Sắp diễn ra</p>
+                        <h4 class="fw-bold mb-0"
+                            th:text="${#lists.size(list.?[startDate.isAfter(T(java.time.LocalDate).now())])}">
+                            0
+                        </h4>
+                    </div>
+                    <i class="fas fa-clock fa-2x text-primary opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tiêu đề trang -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Quản lý Khuyến Mãi</h4>
+            <p class="text-muted mb-0 small">Danh sách các chương trình khuyến mãi hiện có</p>
+        </div>
+        <a href="/create" class="btn btn-add">
+            <i class="fas fa-plus me-2"></i>Thêm khuyến mãi
+        </a>
+    </div>
+
+    <!-- Tìm kiếm -->
+    <div class="search-card">
+        <h6 class="fw-bold mb-3 text-muted"><i class="fas fa-search me-2"></i>Tìm kiếm</h6>
+        <form th:action="@{/search}" method="get">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Mức giảm giá (VNĐ)</label>
+                    <input type="number" name="discount" class="form-control"
+                           placeholder="VD: 50000" th:value="${discount}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Ngày bắt đầu</label>
+                    <input type="date" name="startDate" class="form-control" th:value="${startDate}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Ngày kết thúc</label>
+                    <input type="date" name="endDate" class="form-control" th:value="${endDate}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-1"></i>Tìm
+                    </button>
+                    <a href="/promotions" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-redo me-1"></i>Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list me-2"></i>Danh sách khuyến mãi</span>
+            <span class="badge bg-warning text-dark"
+                  th:text="${#lists.size(list)} + ' chương trình'"></span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                    <tr>
+                        <th style="width:50px">#</th>
+                        <th>Tiêu đề</th>
+                        <th>Ngày bắt đầu</th>
+                        <th>Ngày kết thúc</th>
+                        <th>Mức giảm giá</th>
+                        <th>Chi tiết</th>
+                        <th style="width:110px">Chức năng</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(list)}">
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-inbox d-block"></i>
+                                Không có dữ liệu khuyến mãi
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:each="p, i : ${list}">
+                        <td><span class="text-muted fw-semibold" th:text="${i.count}"></span></td>
+                        <td><span class="fw-semibold" th:text="${p.title}"></span></td>
+                        <td>
+                            <i class="fas fa-calendar-alt text-primary me-1"></i>
+                            <span th:text="${p.startDate}"></span>
+                        </td>
+                        <td>
+                            <i class="fas fa-calendar-check text-success me-1"></i>
+                            <span th:text="${p.endDate}"></span>
+                        </td>
+                        <td>
+                                <span class="badge-discount"
+                                      th:text="${#numbers.formatDecimal(p.discount, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                </span>
+                        </td>
+                        <td><span class="text-muted small" th:text="${p.detail}"></span></td>
+                        <td>
+                            <a th:href="@{/edit/{id}(id=${p.id})}" class="btn btn-warning btn-sm me-1">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button class="btn btn-danger btn-sm"
+                                    th:data-id="${p.id}"
+                                    th:data-title="${p.title}"
+                                    onclick="confirmDelete(this)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0" style="background: linear-gradient(135deg,#1a1a2e,#16213e)">
+                <h5 class="modal-title text-white">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>Xác nhận xóa
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body py-4 text-center">
+                <i class="fas fa-trash-alt fa-3x text-danger mb-3 d-block"></i>
+                <p class="mb-0 fw-semibold" id="deleteMessage"></p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-2">
+                <a id="confirmBtn" href="#" class="btn btn-danger px-4">
+                    <i class="fas fa-check me-1"></i>Yes, xóa
+                </a>
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>No
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function confirmDelete(btn) {
+        const id = btn.getAttribute('data-id');
+        const title = btn.getAttribute('data-title');
+        document.getElementById('deleteMessage').innerText =
+            'Bạn có muốn xóa Chương trình khuyến mãi "' + title + '"?';
+        document.getElementById('confirmBtn').href = '/delete/' + id;
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+</script>
+</body>
+</html>
